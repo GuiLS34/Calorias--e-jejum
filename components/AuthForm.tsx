@@ -63,7 +63,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         setMessage("Enviamos as instruções de recuperação para o e-mail informado.");
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Não foi possível concluir a ação.");
+      setError(formatAuthError(caught));
     } finally {
       setLoading(false);
     }
@@ -140,4 +140,30 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       </div>
     </div>
   );
+}
+
+function formatAuthError(caught: unknown) {
+  if (!(caught instanceof Error)) {
+    return "Nao foi possivel concluir a acao.";
+  }
+
+  const message = caught.message.toLowerCase();
+
+  if (message.includes("email rate limit exceeded")) {
+    return "Limite de envio de e-mails do Supabase atingido. Aguarde alguns minutos e tente novamente, ou desative a confirmacao de e-mail durante os testes.";
+  }
+
+  if (message.includes("already registered") || message.includes("user already registered")) {
+    return "Este e-mail ja esta cadastrado. Use a tela de login ou recupere a senha.";
+  }
+
+  if (message.includes("invalid login credentials")) {
+    return "E-mail ou senha incorretos.";
+  }
+
+  if (message.includes("password should be")) {
+    return "A senha precisa ter pelo menos 6 caracteres.";
+  }
+
+  return caught.message;
 }
